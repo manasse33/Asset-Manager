@@ -1,15 +1,28 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
-  version: 0.1.0
-  description: API specification
+  version: 0.2.0
+  description: Autism Africa Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: children
+    description: Child profiles
+  - name: screening
+    description: Autism screening
+  - name: awareness
+    description: Awareness content
+  - name: institutions
+    description: Institution directory
+  - name: testimonials
+    description: Testimonials
+  - name: bracelet
+    description: Smart bracelet tracking
 paths:
   /healthz:
     get:
@@ -24,7 +37,341 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: registerUser
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: loginUser
+      tags: [auth]
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logoutUser
+      tags: [auth]
+      summary: Logout user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /children:
+    get:
+      operationId: getChildren
+      tags: [children]
+      summary: Get all children for current user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of children
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Child"
+    post:
+      operationId: createChild
+      tags: [children]
+      summary: Create a child profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateChildRequest"
+      responses:
+        "201":
+          description: Child created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Child"
+
+  /children/{id}:
+    get:
+      operationId: getChild
+      tags: [children]
+      summary: Get a child profile
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Child profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Child"
+    put:
+      operationId: updateChild
+      tags: [children]
+      summary: Update a child profile
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateChildRequest"
+      responses:
+        "200":
+          description: Child updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Child"
+
+  /screening:
+    post:
+      operationId: submitScreening
+      tags: [screening]
+      summary: Submit autism screening results
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScreeningRequest"
+      responses:
+        "201":
+          description: Screening saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScreeningResult"
+    get:
+      operationId: getScreeningHistory
+      tags: [screening]
+      summary: Get screening history for user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of past screenings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ScreeningResult"
+
+  /awareness:
+    get:
+      operationId: getAwarenessContent
+      tags: [awareness]
+      summary: Get awareness content
+      parameters:
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of awareness items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AwarenessItem"
+
+  /institutions:
+    get:
+      operationId: getInstitutions
+      tags: [institutions]
+      summary: Get institutions directory
+      parameters:
+        - name: country
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of institutions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Institution"
+
+  /testimonials:
+    get:
+      operationId: getTestimonials
+      tags: [testimonials]
+      summary: Get testimonials
+      responses:
+        "200":
+          description: List of testimonials
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Testimonial"
+
+  /bracelet/{childId}/location:
+    get:
+      operationId: getBraceletLocation
+      tags: [bracelet]
+      summary: Get current bracelet location
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: childId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Current location data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BraceletLocation"
+
+  /bracelet/{childId}/safeZone:
+    get:
+      operationId: getBraceletSafeZone
+      tags: [bracelet]
+      summary: Get safe zone configuration
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: childId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Safe zone data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SafeZone"
+    put:
+      operationId: updateBraceletSafeZone
+      tags: [bracelet]
+      summary: Update safe zone
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: childId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SafeZone"
+      responses:
+        "200":
+          description: Safe zone updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SafeZone"
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     HealthStatus:
       type: object
@@ -34,3 +381,319 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      required:
+        - message
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - email
+        - createdAt
+
+    RegisterRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        passwordConfirmation:
+          type: string
+      required:
+        - name
+        - email
+        - password
+        - passwordConfirmation
+
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        token:
+          type: string
+      required:
+        - user
+        - token
+
+    Child:
+      type: object
+      properties:
+        id:
+          type: integer
+        parentId:
+          type: integer
+        name:
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+        gender:
+          type: string
+        diagnosis:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - parentId
+        - name
+        - dateOfBirth
+        - gender
+        - createdAt
+
+    CreateChildRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+        gender:
+          type: string
+        diagnosis:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+      required:
+        - name
+        - dateOfBirth
+        - gender
+
+    ScreeningRequest:
+      type: object
+      properties:
+        childId:
+          type: integer
+        answers:
+          type: array
+          items:
+            type: object
+            properties:
+              questionId:
+                type: integer
+              answer:
+                type: string
+            required:
+              - questionId
+              - answer
+      required:
+        - childId
+        - answers
+
+    ScreeningResult:
+      type: object
+      properties:
+        id:
+          type: integer
+        childId:
+          type: integer
+        score:
+          type: integer
+        riskLevel:
+          type: string
+          enum: [low, moderate, high]
+        recommendations:
+          type: array
+          items:
+            type: string
+        completedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - childId
+        - score
+        - riskLevel
+        - recommendations
+        - completedAt
+
+    AwarenessItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        content:
+          type: string
+        category:
+          type: string
+        type:
+          type: string
+          enum: [article, video, tip]
+        videoUrl:
+          type: string
+          nullable: true
+        imageUrl:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - content
+        - category
+        - type
+        - createdAt
+
+    Institution:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        country:
+          type: string
+        city:
+          type: string
+        type:
+          type: string
+        description:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        website:
+          type: string
+          nullable: true
+        address:
+          type: string
+          nullable: true
+      required:
+        - id
+        - name
+        - country
+        - city
+        - type
+        - description
+
+    Testimonial:
+      type: object
+      properties:
+        id:
+          type: integer
+        authorName:
+          type: string
+        country:
+          type: string
+        content:
+          type: string
+        videoUrl:
+          type: string
+          nullable: true
+        avatarUrl:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - authorName
+        - country
+        - content
+        - createdAt
+
+    BraceletLocation:
+      type: object
+      properties:
+        childId:
+          type: integer
+        latitude:
+          type: number
+        longitude:
+          type: number
+        heartRate:
+          type: integer
+          nullable: true
+        timestamp:
+          type: string
+          format: date-time
+        isInsideSafeZone:
+          type: boolean
+      required:
+        - childId
+        - latitude
+        - longitude
+        - timestamp
+        - isInsideSafeZone
+
+    SafeZone:
+      type: object
+      properties:
+        childId:
+          type: integer
+        centerLat:
+          type: number
+        centerLng:
+          type: number
+        radiusMeters:
+          type: integer
+      required:
+        - childId
+        - centerLat
+        - centerLng
+        - radiusMeters

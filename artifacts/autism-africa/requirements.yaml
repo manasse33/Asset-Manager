@@ -1,0 +1,28 @@
+packages:
+  "framer-motion": "Animations and page transitions for a premium feel"
+  "react-leaflet": "Map components for the bracelet tracking simulation"
+  "leaflet": "Core map engine required by react-leaflet"
+  "@types/leaflet": "TypeScript definitions for Leaflet"
+  "react-hook-form": "Form state management"
+  "@hookform/resolvers": "Zod integration for form validation"
+  "date-fns": "Date formatting and manipulation"
+  "clsx": "Class name merging utility"
+  "tailwind-merge": "Tailwind class merging utility"
+
+images:
+  - path: "artifacts/autism-africa/public/images/hero-bg.png"
+    description: "Warm African landscape blending into abstract geometric shapes in amber, burnt orange, and teal, very soft and welcoming, clean design with negative space for text"
+    aspect_ratio: "16:9"
+  - path: "artifacts/autism-africa/public/images/logo.png"
+    description: "Minimalist geometric logo mark representing connection, family, and growth in deep orange and teal, clean transparent background"
+    aspect_ratio: "1:1"
+  - path: "artifacts/autism-africa/public/images/awareness.png"
+    description: "Beautiful modern illustration of diverse African children playing together, warm sunset colors, soft vector style"
+    aspect_ratio: "16:9"
+  - path: "artifacts/autism-africa/public/images/testimonials.png"
+    description: "Abstract warm background with glowing light leaks and subtle African-inspired geometric patterns in amber and gold"
+    aspect_ratio: "16:9"
+
+notes:
+  - Overriding window.fetch to inject Authorization Bearer token automatically for API calls.
+  - Mocking live data for empty states to ensure the app looks fully populated for demonstration.

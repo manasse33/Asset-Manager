@@ -1,8 +1,8 @@
-# Workspace
+# Autism Africa Platform
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+A full-stack web application for an African autism support platform, providing resources, screening tools, institution directories, and innovative IoT bracelet tracking for families supporting children with autism across Africa.
 
 ## Stack
 
@@ -14,83 +14,100 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Database**: PostgreSQL + Drizzle ORM
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
+- **Auth**: JWT (jsonwebtoken) + bcrypt
 - **Build**: esbuild (CJS bundle)
+- **Frontend**: React + Vite + Tailwind CSS + shadcn/ui
 
 ## Structure
 
 ```text
 artifacts-monorepo/
 ├── artifacts/              # Deployable applications
-│   └── api-server/         # Express API server
+│   ├── api-server/         # Express API server
+│   └── autism-africa/      # React + Vite frontend
 ├── lib/                    # Shared libraries
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
 │   ├── api-zod/            # Generated Zod schemas from OpenAPI
 │   └── db/                 # Drizzle ORM schema + DB connection
-├── scripts/                # Utility scripts (single workspace package)
-│   └── src/                # Individual .ts scripts, run via `pnpm --filter @workspace/scripts run <script>`
-├── pnpm-workspace.yaml     # pnpm workspace (artifacts/*, lib/*, lib/integrations/*, scripts)
-├── tsconfig.base.json      # Shared TS options (composite, bundler resolution, es2022)
-├── tsconfig.json           # Root TS project references
-└── package.json            # Root package with hoisted devDeps
+├── scripts/                # Utility scripts
+│   └── src/seed.ts         # Database seeder
+└── pnpm-workspace.yaml
 ```
 
-## TypeScript & Composite Projects
+## Features
 
-Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all packages as project references. This means:
+### Authentication
+- JWT-based (token stored in localStorage)
+- Register / Login / Logout
+- Protected routes (Dashboard, Screening, Bracelet)
 
-- **Always typecheck from the root** — run `pnpm run typecheck` (which runs `tsc --build --emitDeclarationOnly`). This builds the full dependency graph so that cross-package imports resolve correctly. Running `tsc` inside a single package will fail if its dependencies haven't been built yet.
-- **`emitDeclarationOnly`** — we only emit `.d.ts` files during typecheck; actual JS bundling is handled by esbuild/tsx/vite...etc, not `tsc`.
-- **Project references** — when package A depends on package B, A's `tsconfig.json` must list B in its `references` array. `tsc --build` uses this to determine build order and skip up-to-date packages.
+### Parent Dashboard
+- Child profile management (add/edit)
+- Screening history overview
+- Quick navigation to features
 
-## Root Scripts
+### Autism Screening
+- 10-question multi-step questionnaire
+- Score calculation → Low / Moderate / High risk
+- Tailored recommendations per risk level
+- Results saved to database
 
-- `pnpm run build` — runs `typecheck` first, then recursively runs `build` in all packages that define it
-- `pnpm run typecheck` — runs `tsc --build --emitDeclarationOnly` using project references
+### Awareness Content
+- Articles, tips, and video content
+- Category filtering
+- Text-to-speech (SpeechSynthesis API)
+- 8 seeded articles covering ASD basics, signs, therapy, education
 
-## Packages
+### Institution Directory
+- 8+ African autism support organizations seeded
+- Filter by country
+- Covers Kenya, Nigeria, Ghana, South Africa, Rwanda, Tanzania, Egypt, Ethiopia
 
-### `artifacts/api-server` (`@workspace/api-server`)
+### Testimonials
+- 6 African family testimonials seeded
+- Text testimonials with country attribution
 
-Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
+### Smart Bracelet Tracking
+- Real-time location simulation (updates every 5 seconds)
+- Interactive Leaflet map centered on Nairobi, Kenya
+- Safe zone circle overlay (configurable radius)
+- Inside/outside safe zone detection with alerts
+- Heart rate simulation (60-100 bpm)
 
-- Entry: `src/index.ts` — reads `PORT`, starts Express
-- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
-- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health` (full path: `/api/health`)
-- Depends on: `@workspace/db`, `@workspace/api-zod`
-- `pnpm --filter @workspace/api-server run dev` — run the dev server
-- `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
-- Build bundles an allowlist of deps (express, cors, pg, drizzle-orm, zod, etc.) and externalizes the rest
+## Database Schema (PostgreSQL + Drizzle)
 
-### `lib/db` (`@workspace/db`)
+Tables:
+- `users` - User accounts
+- `children` - Child profiles linked to parents
+- `screenings` - Screening results with scores, risk levels, recommendations
+- `awareness` - Awareness content (articles, tips, videos)
+- `institutions` - African autism support institutions directory
+- `testimonials` - Family testimonials
+- `safe_zones` - Bracelet safe zone configurations per child
 
-Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
+## API Routes
 
-- `src/index.ts` — creates a `Pool` + Drizzle instance, exports schema
-- `src/schema/index.ts` — barrel re-export of all models
-- `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas (no models definitions exist right now)
-- `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
-- Exports: `.` (pool, db, schema), `./schema` (schema only)
+All routes prefixed with `/api`:
 
-Production migrations are handled by Replit when publishing. In development, we just use `pnpm --filter @workspace/db run push`, and we fallback to `pnpm --filter @workspace/db run push-force`.
+- `GET /api/healthz` - Health check
+- `POST /api/auth/register` - Register
+- `POST /api/auth/login` - Login
+- `POST /api/auth/logout` - Logout
+- `GET /api/auth/me` - Current user
+- `GET/POST /api/children` - List / create child profiles
+- `GET/PUT /api/children/:id` - Get / update child
+- `GET/POST /api/screening` - History / submit screening
+- `GET /api/awareness` - Awareness content (filter by category)
+- `GET /api/institutions` - Institutions (filter by country/type)
+- `GET /api/testimonials` - Testimonials
+- `GET /api/bracelet/:childId/location` - Simulated location
+- `GET/PUT /api/bracelet/:childId/safeZone` - Safe zone config
 
-### `lib/api-spec` (`@workspace/api-spec`)
+## Development Commands
 
-Owns the OpenAPI 3.1 spec (`openapi.yaml`) and the Orval config (`orval.config.ts`). Running codegen produces output into two sibling packages:
-
-1. `lib/api-client-react/src/generated/` — React Query hooks + fetch client
-2. `lib/api-zod/src/generated/` — Zod schemas
-
-Run codegen: `pnpm --filter @workspace/api-spec run codegen`
-
-### `lib/api-zod` (`@workspace/api-zod`)
-
-Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used by `api-server` for response validation.
-
-### `lib/api-client-react` (`@workspace/api-client-react`)
-
-Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHealthCheck`, `healthCheck`).
-
-### `scripts` (`@workspace/scripts`)
-
-Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+- `pnpm --filter @workspace/api-server run dev` - Run API server
+- `pnpm --filter @workspace/autism-africa run dev` - Run frontend
+- `pnpm --filter @workspace/api-spec run codegen` - Regenerate API client
+- `pnpm --filter @workspace/db run push` - Apply schema changes
+- `pnpm --filter @workspace/scripts run seed` - Seed database
